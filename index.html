@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Toddler Meal Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@400;600;700&family=Architects+Daughter&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ink:#2a2622; --ink2:#4a443e; --ink-soft:#7a716a; --ink-faint:#c5bdb4;
+  --paper:#fbf6ec; --paper2:#f3ecdd; --paper3:#ebe2cf;
+  --tc:#c25a3a; --tc2:#e8a78f; --mu:#d4a02e; --mu2:#f0d27a;
+  --hand:'Patrick Hand',cursive; --emph:'Caveat',cursive; --alt:'Architects Daughter',cursive;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#e0d8cc;font-family:var(--hand);color:var(--ink)}
+body{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:16px}
+
+/* ── PHONE SHELL ── */
+.shell{
+  width:390px;height:820px;max-height:calc(100vh - 32px);
+  background:var(--paper);border:2.5px solid var(--ink);border-radius:48px;
+  box-shadow:8px 8px 0 rgba(0,0,0,.12);
+  position:relative;overflow:hidden;display:flex;flex-direction:column;
+}
+.shell::before{
+  content:'';position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:86px;height:16px;border:1.8px solid var(--ink);border-radius:999px;
+  background:var(--paper);z-index:99;
+}
+.statusbar{
+  height:42px;display:flex;justify-content:space-between;align-items:flex-end;
+  padding:0 28px 6px;font-family:var(--alt);font-size:11px;color:var(--ink-soft);flex-shrink:0;
+}
+
+/* ── CONTENT + NAV ── */
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.botnav{
+  display:flex;justify-content:space-around;padding:10px 32px 22px;
+  border-top:1.8px solid var(--ink);background:var(--paper);flex-shrink:0;
+}
+.nav-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;
+  padding:4px 16px;border-radius:10px;font-family:var(--alt);font-size:9px;
+  letter-spacing:1px;text-transform:uppercase;color:var(--ink-soft);transition:color .15s;
+  min-width:64px;
+}
+.nav-item.active{color:var(--tc)}
+.nav-icon{
+  width:26px;height:26px;border:1.8px solid currentColor;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+}
+
+/* ── PROFILE SCREEN ── */
+.prof-hero{
+  background:var(--tc2);margin:12px 16px 0;border-radius:20px;border:1.8px solid var(--ink);
+  padding:20px 20px 16px;display:flex;align-items:center;gap:14px;
+}
+.prof-avatar{
+  width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);
+  background:var(--mu2);display:flex;align-items:center;justify-content:center;
+  font-family:var(--emph);font-size:26px;font-weight:700;flex-shrink:0;
+}
+.prof-name{font-family:var(--emph);font-size:26px;font-weight:700;line-height:1.1}
+.prof-sub{font-family:var(--hand);font-size:13px;color:var(--ink2);margin-top:3px}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px 0}
+.stat-card{
+  background:var(--paper2);border:1.8px solid var(--ink);border-radius:16px;
+  padding:14px 14px 12px;text-align:center;
+}
+.stat-val{font-family:var(--emph);font-size:28px;font-weight:700;color:var(--tc)}
+.stat-lbl{font-family:var(--alt);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-soft);margin-top:2px}
+.prof-section{margin:14px 16px 0}
+.prof-section-title{font-family:var(--alt);font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink-soft);margin-bottom:8px}
+.pref-row{
+  background:var(--paper);border:1.8px solid var(--ink);border-radius:14px;
+  padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;
+}
+.pref-label{font-family:var(--hand);font-size:14px}
+.pref-val{font-family:var(--hand);font-size:13px;color:var(--ink-soft)}
+.love-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+
+/* ── SCREENS ── */
+.screen{
+  position:absolute;inset:0;background:var(--paper);
+  display:flex;flex-direction:column;
+  transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+  will-change:transform;
+  pointer-events:none;
+}
+.screen.active{transform:translateX(0);pointer-events:all;}
+#screen-main{transform:translateX(0)} /* main is always shown */
+
+/* ── SCROLL ── */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 20px}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ── HEADER ── */
+.wk-header{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:8px 18px 6px;flex-shrink:0;
+}
+.wk-title{font-family:var(--emph);font-weight:700;font-size:24px;line-height:1.05}
+.wk-sub{font-family:var(--alt);font-size:11px;color:var(--ink-soft);margin-top:2px}
+
+/* ── DAY TABS ── */
+.daytabs{display:flex;gap:4px;padding:8px 14px;border-bottom:1.8px dashed var(--ink-faint);flex-shrink:0}
+.daytab{
+  flex:1;text-align:center;padding:5px 0;border-radius:12px;
+  border:1.5px solid transparent;cursor:pointer;transition:background .15s,border-color .15s;
+}
+.daytab.active{border-color:var(--tc);background:var(--tc2)}
+.daytab-letter{font-family:var(--alt);font-size:9px;color:var(--ink-soft)}
+.daytab.active .daytab-letter{color:var(--ink2)}
+.daytab-date{font-family:var(--hand);font-size:14px}
+
+/* ── MEAL CARD ── */
+.meal-card{
+  background:var(--paper);border:1.8px solid var(--ink);border-radius:18px;
+  overflow:hidden;margin-bottom:10px;cursor:pointer;
+}
+.card-body{display:flex;gap:12px;align-items:center;padding:12px 14px 10px}
+.doodle-wrap{
+  width:60px;height:60px;border-radius:12px;border:1.8px solid var(--ink);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.doodle-wrap svg{width:68%;height:68%}
+.doodle-wrap.bg-tc{background:var(--tc2)} .doodle-wrap.bg-mu{background:var(--mu2)} .doodle-wrap.bg-pp{background:var(--paper3)}
+.meal-info{flex:1;min-width:0}
+.meal-slot{font-family:var(--alt);font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink-soft);margin-bottom:2px}
+.meal-name{font-family:var(--emph);font-size:18px;line-height:1.1}
+.meal-benefit{font-size:12px;color:var(--ink-soft);margin-top:3px;line-height:1.3}
+.meal-prep{font-family:var(--alt);font-size:10px;color:var(--ink-soft);flex-shrink:0;align-self:flex-start;margin-top:2px}
+.refused-btn{
+  width:100%;border:none;border-top:1.8px dashed var(--tc);background:transparent;
+  padding:9px 14px;font-family:var(--hand);font-size:13px;color:var(--tc);cursor:pointer;
+  text-align:left;display:flex;align-items:center;justify-content:space-between;
+  transition:background .15s;
+}
+.refused-btn:active{background:#fdf0eb}
+.ricon{font-family:var(--emph);font-size:18px;flex-shrink:0;margin-left:8px;display:inline-block}
+
+/* ── SNACKS ── */
+.snack-section{
+  margin-bottom:10px;padding:10px 14px;
+  background:var(--paper2);border:1.8px dashed var(--ink-faint);border-radius:16px;
+}
+.snack-label{font-family:var(--alt);font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink-soft);margin-bottom:7px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--ink);
+  border-radius:999px;padding:3px 10px 4px;font-family:var(--hand);font-size:13px;
+  background:var(--paper);white-space:nowrap;cursor:pointer;
+}
+.chip.mu{background:var(--mu2);border-color:var(--mu)}
+.chip-icon{opacity:.55;font-size:11px;margin-left:2px}
+
+/* ── WEEK OVERVIEW BTN ── */
+.week-btn{
+  padding:12px 16px;border:1.5px dashed var(--ink-faint);border-radius:14px;
+  cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+  background:var(--paper2);margin-top:4px;
+}
+.sk-tiny{font-family:var(--alt);font-size:11px;letter-spacing:.3px;color:var(--ink-soft)}
+.sk-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1.8px solid var(--ink);border-radius:999px;padding:10px 18px;
+  background:var(--paper);font-family:var(--emph);font-weight:600;font-size:17px;
+  cursor:pointer;color:var(--ink);transition:transform .1s;
+}
+.sk-btn:active{transform:scale(.96)}
+.sk-btn.primary{background:var(--tc);color:var(--paper);border-color:var(--tc)}
+.sk-btn.ghost{background:transparent;border-color:var(--ink-faint)}
+.sk-btn.small{padding:5px 12px;font-size:13px}
+.sk-btn.block{width:100%}
+
+/* ── DETAIL SCREEN ── */
+#screen-detail .back-bar{display:flex;align-items:center;padding:8px 16px 4px;flex-shrink:0}
+.back-btn{
+  background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:5px;
+  font-family:var(--emph);font-size:24px;color:var(--ink);padding:2px 0;
+}
+.back-label{font-family:var(--hand);font-size:15px;color:var(--ink-soft)}
+.det-ctx{font-family:var(--alt);font-size:11px;color:var(--ink-soft)}
+.det-hero{
+  margin:6px 16px 0;border-radius:20px;border:1.8px solid var(--ink);
+  aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.det-hero svg{width:55%;height:55%}
+.det-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.det-scroll::-webkit-scrollbar{display:none}
+.det-body{padding:16px 20px 0;text-align:center}
+.det-name{font-family:var(--emph);font-weight:700;font-size:30px;line-height:1.1}
+.det-chips{margin-top:10px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.det-benefit{margin-top:10px;font-family:var(--hand);font-size:14px;color:var(--ink-soft);line-height:1.5}
+.nutr-row{
+  border-top:1.5px dashed var(--ink-faint);border-bottom:1.5px dashed var(--ink-faint);
+  margin:16px 16px 0;padding:10px 14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.nutr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 20px;border-bottom:1.5px dashed var(--ink-faint);margin:0 16px}
+.nutr-cell{text-align:center}
+.nutr-val{font-family:var(--emph);font-size:20px}
+.nutr-lbl{font-family:var(--alt);font-size:10px;color:var(--ink-soft);margin-top:1px}
+#nutr-grid-panel{display:none}
+.det-cta{padding:10px 18px 24px;flex-shrink:0;border-top:1.5px dashed var(--ink-faint)}
+.cta-sub{font-family:var(--alt);font-size:11px;color:var(--ink-soft);text-align:center;margin-bottom:8px}
+.cta-foot{font-family:var(--alt);font-size:11px;color:var(--ink-soft);text-align:center;margin-top:8px}
+
+/* ── WEEK LIST SCREEN ── */
+#screen-weeklist .wl-header{display:flex;align-items:center;padding:8px 18px 6px;flex-shrink:0}
+.wl-item{
+  background:var(--paper);border:1.8px solid var(--ink);border-radius:16px;
+  padding:12px 14px;margin-bottom:10px;cursor:pointer;
+}
+.wl-item.today{border-color:var(--tc);border-width:2px}
+.wl-day{font-family:var(--emph);font-size:18px;font-weight:700}
+.wl-today-badge{font-family:var(--alt);font-size:9px;color:var(--tc);letter-spacing:1px;margin-left:8px}
+.wl-date{font-family:var(--alt);font-size:11px;color:var(--ink-soft)}
+.wl-meals{font-size:13px;color:var(--ink2);line-height:1.5;margin-top:4px}
+.wl-slot{color:var(--ink-soft)}
+.wl-snacks{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.wl-chip{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px 2px;font-family:var(--hand);font-size:11px;background:var(--paper)}
+
+/* ── REGEN OVERLAY ── */
+.overlay{
+  position:absolute;inset:0;background:rgba(42,38,34,.45);z-index:50;
+  display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .22s;
+}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{
+  width:100%;background:var(--paper);border-radius:24px 24px 0 0;
+  border:1.8px solid var(--ink);border-bottom:none;padding:16px 20px 36px;
+  transform:translateY(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+}
+.overlay.open .sheet{transform:translateY(0)}
+.sheet-handle{width:40px;height:4px;background:var(--ink-faint);border-radius:999px;margin:0 auto 18px}
+.sheet-title{font-family:var(--emph);font-weight:700;font-size:24px;margin-bottom:8px}
+.sheet-body{font-family:var(--hand);font-size:14px;color:var(--ink-soft);line-height:1.55;margin-bottom:22px}
+
+/* ── TOAST ── */
+@keyframes toast-in{
+  0%{transform:translateX(-50%) translateY(8px);opacity:0}
+  12%{transform:translateX(-50%) translateY(0);opacity:1}
+  78%{transform:translateX(-50%) translateY(0);opacity:1}
+  100%{transform:translateX(-50%) translateY(-6px);opacity:0}
+}
+.toast{
+  position:absolute;bottom:80px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);font-family:var(--hand);font-size:13px;
+  padding:7px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;z-index:60;
+  animation:toast-in 2s ease-out forwards;
+}
+@keyframes spin1{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.spin{animation:spin1 .38s ease-out}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="statusbar"><span>9:41</span><span>&#9679;&#9679;&#9679; &#9646;</span></div>
+
+  <div class="content">
+
+    <!-- ══ MAIN SCREEN ══ -->
+    <div id="screen-main" class="screen active" style="transform:translateX(0)">
+      <div style="display:flex;flex-direction:column;height:100%">
+        <!-- header -->
+        <div class="wk-header">
+          <div>
+            <div class="wk-title" id="hdr-day">Tue &middot; 19 May</div>
+            <div class="wk-sub">picked just for him</div>
+          </div>
+          <button class="sk-btn small ghost" onclick="showRegen()" style="margin-top:6px">&#8635; new week</button>
+        </div>
+        <!-- day tabs -->
+        <div class="daytabs" id="daytabs"></div>
+        <!-- scroll area -->
+        <div class="scroll" id="main-scroll"></div>
+        <!-- bottom nav -->
+        <div class="botnav">
+          <div class="nav-item" id="nav-week" onclick="showWeekList()"><div class="nav-icon">&#9638;</div><span>Week</span></div>
+          <div class="nav-item active" id="nav-today" onclick="goToday()"><div class="nav-icon">&#9678;</div><span>Today</span></div>
+          <div class="nav-item" id="nav-me" onclick="showMe()"><div class="nav-icon">&#9675;</div><span>Me</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ DETAIL SCREEN ══ -->
+    <div id="screen-detail" class="screen">
+      <div class="back-bar">
+        <button class="back-btn" onclick="closeDetail()">
+          <span>&#8592;</span><span class="back-label">back</span>
+        </button>
+        <div style="flex:1"></div>
+        <span class="det-ctx" id="det-ctx"></span>
+      </div>
+      <div class="det-hero" id="det-hero"></div>
+      <div class="det-scroll">
+        <div class="det-body">
+          <div class="det-name" id="det-name"></div>
+          <div class="det-chips" id="det-chips"></div>
+          <div class="det-benefit" id="det-benefit"></div>
+        </div>
+        <div class="nutr-row" onclick="toggleNutr()">
+          <span class="sk-tiny">if you're curious &mdash; the numbers</span>
+          <span style="font-family:var(--emph);font-size:18px;color:var(--ink-soft)" id="nutr-toggle">+</span>
+        </div>
+        <div id="nutr-grid-panel" class="nutr-grid"></div>
+        <div style="height:16px"></div>
+      </div>
+      <div class="det-cta">
+        <div class="cta-sub" id="det-cta-sub"></div>
+        <button class="sk-btn primary block" id="det-swap-btn" style="padding:14px 16px;font-size:18px" onclick="detailSwap()"></button>
+        <div class="cta-foot" id="det-cta-foot"></div>
+      </div>
+    </div>
+
+    <!-- ══ WEEK LIST SCREEN ══ -->
+    <div id="screen-weeklist" class="screen">
+      <div class="wl-header">
+        <button class="back-btn" onclick="closeWeekList()"><span>&#8592;</span></button>
+        <div style="margin-left:10px">
+          <div style="font-family:var(--emph);font-weight:700;font-size:22px">This week</div>
+          <div class="sk-tiny">May 18 &rarr; 24</div>
+        </div>
+      </div>
+      <div class="scroll" id="wl-scroll"></div>
+    </div>
+
+    <!-- ══ ME / PROFILE SCREEN ══ -->
+    <div id="screen-me" class="screen">
+      <div style="display:flex;flex-direction:column;height:100%">
+        <div style="padding:8px 18px 4px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between">
+          <div class="wk-title">Me</div>
+        </div>
+        <div class="scroll">
+          <!-- hero card -->
+          <div class="prof-hero">
+            <div class="prof-avatar">S</div>
+            <div>
+              <div class="prof-name">Sumo</div>
+              <div class="prof-sub">mum of Jaiyu &#10084;</div>
+            </div>
+          </div>
+
+          <!-- stats -->
+          <div class="stat-row" id="prof-stats"></div>
+
+          <!-- Jaiyu's loves -->
+          <div class="prof-section">
+            <div class="prof-section-title">Jaiyu loves</div>
+            <div class="love-chips">
+              <span class="chip mu">Chicken</span>
+              <span class="chip mu">Melon</span>
+              <span class="chip mu">Mushroom rice</span>
+              <span class="chip mu">Peanut butter</span>
+            </div>
+          </div>
+
+          <!-- preferences -->
+          <div class="prof-section" style="margin-top:16px">
+            <div class="prof-section-title">Plan settings</div>
+            <div class="pref-row">
+              <span class="pref-label">Child's age</span>
+              <span class="pref-val">1.5 years</span>
+            </div>
+            <div class="pref-row">
+              <span class="pref-label">Cuisine</span>
+              <span class="pref-val">Indian home food</span>
+            </div>
+            <div class="pref-row">
+              <span class="pref-label">Meals per day</span>
+              <span class="pref-val">5 (B, S, L, S, D)</span>
+            </div>
+            <div class="pref-row">
+              <span class="pref-label">Allergies / avoid</span>
+              <span class="pref-val" style="color:var(--ink-faint)">none</span>
+            </div>
+          </div>
+
+          <!-- note -->
+          <div style="margin:16px 16px 0;padding:14px 16px;background:var(--mu2);border:1.5px solid var(--mu);border-radius:14px;transform:rotate(-.3deg)">
+            <div style="font-family:var(--hand);font-size:13px;line-height:1.6;color:var(--ink2)">
+              You're doing great, Sumo. Every meal you plan is one less thing to worry about. Jaiyu is lucky to have you. &#10084;
+            </div>
+          </div>
+
+          <div style="height:20px"></div>
+        </div>
+
+        <div class="botnav">
+          <div class="nav-item" id="nav-week-me" onclick="showWeekList()"><div class="nav-icon">&#9638;</div><span>Week</span></div>
+          <div class="nav-item" id="nav-today-me" onclick="goToday()"><div class="nav-icon">&#9678;</div><span>Today</span></div>
+          <div class="nav-item active" id="nav-me-me"><div class="nav-icon">&#9675;</div><span>Me</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ REGEN OVERLAY ══ -->
+    <div class="overlay" id="regen-overlay" onclick="hideRegen()">
+      <div class="sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">Fresh week?</div>
+        <div class="sheet-body">I'll pick a brand-new plan &mdash; same yummy Indian food, nothing repeated too often. You won't have to think about it at all.</div>
+        <button class="sk-btn primary block" style="padding:14px;font-size:17px;margin-bottom:10px" onclick="doRegen()">&#8635; Yes, give me a new week</button>
+        <button class="sk-btn ghost block" style="padding:12px;font-size:15px" onclick="hideRegen()">keep this week</button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /shell -->
+
+<!-- ════════════════════════════════════ JS ════════════════════════════════════ -->
+<script>
+// ── MEAL DATA ──────────────────────────────────────────────────────────────────
+var MEALS = {
+  'Idli + sambar':        {prep:5,  cal:160, pro:'6g', fib:'3g', sug:'2g', ben:'fermented grains &middot; gentle on tummy',       doodle:'idli',  bg:'bg-tc'},
+  'Veg poha':             {prep:10, cal:145, pro:'4g', fib:'2g', sug:'1g', ben:'iron from peas &middot; light morning energy',    doodle:'bowl',  bg:'bg-mu'},
+  'Upma':                 {prep:12, cal:155, pro:'5g', fib:'2g', sug:'1g', ben:'whole grain &middot; easy to digest',             doodle:'bowl',  bg:'bg-pp'},
+  'Besan chilla':         {prep:12, cal:170, pro:'8g', fib:'3g', sug:'1g', ben:'protein-rich &middot; keeps hunger away',         doodle:'roti',  bg:'bg-mu'},
+  'Veg dalia':            {prep:15, cal:150, pro:'6g', fib:'4g', sug:'2g', ben:'whole grain fibre &middot; gut-healthy',          doodle:'bowl',  bg:'bg-pp'},
+  'Set dosa':             {prep:8,  cal:165, pro:'5g', fib:'2g', sug:'1g', ben:'fermented &middot; easy to chew',                 doodle:'idli',  bg:'bg-tc'},
+  'Vermicelli kheer':     {prep:15, cal:185, pro:'5g', fib:'1g', sug:'8g', ben:'iron + calcium &middot; weekend treat',           doodle:'cup',   bg:'bg-mu'},
+  'Ragi porridge':        {prep:10, cal:130, pro:'4g', fib:'3g', sug:'3g', ben:'calcium + iron &middot; strong bones',            doodle:'cup',   bg:'bg-pp'},
+  'Soft dosa':            {prep:8,  cal:158, pro:'4g', fib:'2g', sug:'1g', ben:'fermented &middot; gut-friendly',                 doodle:'roti',  bg:'bg-pp'},
+  'Paratha + curd':       {prep:12, cal:195, pro:'7g', fib:'2g', sug:'2g', ben:'ghee + probiotics &middot; wholesome combo',      doodle:'plate', bg:'bg-mu'},
+  'Banana oats':          {prep:8,  cal:140, pro:'4g', fib:'3g', sug:'5g', ben:'potassium + fibre &middot; quick energy',         doodle:'cup',   bg:'bg-mu'},
+  'Dal rice + lauki':     {prep:15, cal:210, pro:'9g', fib:'4g', sug:'2g', ben:'protein + hidden veggies',                        doodle:'bowl',  bg:'bg-tc'},
+  'Curd rice + carrot':   {prep:5,  cal:175, pro:'6g', fib:'2g', sug:'3g', ben:'cooling &middot; vitamin A from carrots',         doodle:'bowl',  bg:'bg-pp'},
+  'Dal khichdi':          {prep:20, cal:220, pro:'10g',fib:'4g', sug:'1g', ben:'iron + protein &middot; one-pot nutrition',        doodle:'bowl',  bg:'bg-tc'},
+  'Methi paratha + curd': {prep:18, cal:205, pro:'8g', fib:'3g', sug:'1g', ben:'iron from fenugreek &middot; healthy fats',       doodle:'plate', bg:'bg-pp'},
+  'Veg pulao + raita':    {prep:20, cal:215, pro:'7g', fib:'3g', sug:'2g', ben:'colourful veggies + probiotics',                  doodle:'bowl',  bg:'bg-mu'},
+  'Pongal':               {prep:20, cal:225, pro:'9g', fib:'3g', sug:'1g', ben:'warm + comforting &middot; protein-rich',         doodle:'bowl',  bg:'bg-tc'},
+  'Lemon rice':           {prep:10, cal:195, pro:'4g', fib:'2g', sug:'1g', ben:'vitamin C &middot; easy to eat',                  doodle:'bowl',  bg:'bg-mu'},
+  'Dal rice':             {prep:15, cal:210, pro:'9g', fib:'4g', sug:'1g', ben:'classic protein + carbs combo',                   doodle:'bowl',  bg:'bg-pp'},
+  'Soft khichdi':         {prep:18, cal:200, pro:'8g', fib:'3g', sug:'1g', ben:'gentle one-pot &middot; easy on tummy',           doodle:'bowl',  bg:'bg-tc'},
+  'Khichdi':              {prep:12, cal:190, pro:'8g', fib:'3g', sug:'1g', ben:'iron + protein &middot; soft and easy to digest', doodle:'bowl',  bg:'bg-tc'},
+  'Dal + roti':           {prep:15, cal:200, pro:'9g', fib:'3g', sug:'1g', ben:'protein + slow carbs &middot; keeps tummy full',  doodle:'plate', bg:'bg-mu'},
+  'Veg pulao':            {prep:20, cal:205, pro:'6g', fib:'3g', sug:'2g', ben:'colourful &middot; sneaks in veggies',            doodle:'bowl',  bg:'bg-pp'},
+  'Idli + chutney':       {prep:5,  cal:155, pro:'5g', fib:'2g', sug:'1g', ben:'light dinner &middot; fermented for gut health',  doodle:'idli',  bg:'bg-tc'},
+  'Soft paratha':         {prep:12, cal:185, pro:'6g', fib:'2g', sug:'1g', ben:'comfort food &middot; healthy fat from ghee',     doodle:'plate', bg:'bg-mu'},
+  'Veg khichdi':          {prep:15, cal:195, pro:'8g', fib:'3g', sug:'1g', ben:'gentle on tummy &middot; one-pot meal',           doodle:'bowl',  bg:'bg-pp'},
+  'Curd rice':            {prep:5,  cal:165, pro:'6g', fib:'1g', sug:'2g', ben:'cooling + calming &middot; good for hot days',    doodle:'bowl',  bg:'bg-pp'},
+  'Moong dal khichdi':    {prep:18, cal:190, pro:'9g', fib:'3g', sug:'1g', ben:'easily digestible protein &middot; very gentle',  doodle:'bowl',  bg:'bg-tc'},
+};
+var FB = {prep:10,cal:180,pro:'6g',fib:'3g',sug:'2g',ben:'wholesome &middot; toddler-friendly',doodle:'bowl',bg:'bg-pp'};
+function M(name){return MEALS[name]||FB}
+
+var POOLS = {
+  B:['Idli + sambar','Veg poha','Upma','Besan chilla','Veg dalia','Set dosa','Vermicelli kheer','Ragi porridge','Soft dosa','Paratha + curd','Banana oats'],
+  L:['Dal rice + lauki','Curd rice + carrot','Dal khichdi','Methi paratha + curd','Veg pulao + raita','Pongal','Lemon rice','Dal rice','Soft khichdi'],
+  D:['Khichdi','Dal + roti','Veg pulao','Idli + chutney','Soft paratha','Veg khichdi','Curd rice','Moong dal khichdi'],
+  S:['Curd','Sliced fruit','Banana','Roasted nuts','Apple slices','Cheese cube','Banana shake','Pear slices','Mango pieces','Milk','Paneer cube','Date pieces','Sweet potato','Ragi biscuit','Coconut pieces']
+};
+
+var TEMPLATES = [
+  [{b:'Idli + sambar',    l:'Dal rice + lauki',     s:['Curd','Sliced fruit'],       d:'Khichdi'},
+   {b:'Veg poha',         l:'Dal khichdi',           s:['Banana','Roasted nuts'],     d:'Dal + roti'},
+   {b:'Upma',             l:'Curd rice + carrot',    s:['Apple slices','Cheese cube'],d:'Veg pulao'},
+   {b:'Besan chilla',     l:'Dal khichdi',           s:['Banana shake'],              d:'Idli + chutney'},
+   {b:'Veg dalia',        l:'Methi paratha + curd',  s:['Pear slices','Milk'],        d:'Dal rice'},
+   {b:'Set dosa',         l:'Veg pulao + raita',     s:['Mango pieces','Cheese cube'],d:'Soft paratha'},
+   {b:'Vermicelli kheer', l:'Pongal',                s:['Apple slices','Paneer cube'],d:'Veg khichdi'}],
+  [{b:'Ragi porridge',   l:'Soft khichdi',           s:['Banana','Date pieces'],      d:'Khichdi'},
+   {b:'Soft dosa',       l:'Dal rice',               s:['Curd','Apple slices'],       d:'Veg khichdi'},
+   {b:'Besan chilla',    l:'Lemon rice',             s:['Banana shake'],              d:'Dal + roti'},
+   {b:'Veg poha',        l:'Dal khichdi',            s:['Mango pieces','Milk'],       d:'Curd rice'},
+   {b:'Upma',            l:'Curd rice + carrot',     s:['Cheese cube','Sliced fruit'],d:'Idli + chutney'},
+   {b:'Paratha + curd',  l:'Pongal',                 s:['Paneer cube','Roasted nuts'],d:'Soft paratha'},
+   {b:'Set dosa',        l:'Veg pulao + raita',      s:['Apple slices','Date pieces'],d:'Moong dal khichdi'}],
+  [{b:'Veg dalia',       l:'Pongal',                 s:['Ragi biscuit','Milk'],       d:'Veg pulao'},
+   {b:'Idli + sambar',   l:'Methi paratha + curd',   s:['Sliced fruit','Curd'],       d:'Khichdi'},
+   {b:'Banana oats',     l:'Dal rice + lauki',       s:['Banana shake'],              d:'Dal + roti'},
+   {b:'Set dosa',        l:'Soft khichdi',           s:['Apple slices','Paneer cube'],d:'Idli + chutney'},
+   {b:'Besan chilla',    l:'Lemon rice',             s:['Date pieces','Banana'],      d:'Curd rice'},
+   {b:'Ragi porridge',   l:'Curd rice + carrot',     s:['Cheese cube','Mango pieces'],d:'Veg khichdi'},
+   {b:'Vermicelli kheer',l:'Veg pulao + raita',      s:['Roasted nuts','Milk'],       d:'Soft paratha'}]
+];
+
+var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var DATES = [18,19,20,21,22,23,24];
+var TODAY = 1; // Tuesday
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+var tmplIdx = 0;
+var weekMeals = TEMPLATES[0].map(function(d){return {b:d.b,l:d.l,s:d.s.slice(),d:d.d}});
+var swaps = DAYS.map(function(){return {B:0,L:0,D:0}});
+var selDay = TODAY;
+var detSlot = 'D';
+var nutrOpen = false;
+var toastTimer = null;
+
+// ── POOLS ─────────────────────────────────────────────────────────────────────
+function buildPool(base, key) {
+  var p = POOLS[key].filter(function(x){return x!==base});
+  return [base].concat(p);
+}
+function getMealName(dayIdx, slot) {
+  var base = weekMeals[dayIdx][slot.toLowerCase()];
+  var pool = buildPool(base, slot);
+  return pool[swaps[dayIdx][slot] % pool.length];
+}
+
+// ── DOODLES ───────────────────────────────────────────────────────────────────
+var SVG = {
+  bowl:'<svg viewBox="0 0 100 80" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 38 Q12 65 50 67 Q88 65 90 38 Z" stroke="#2a2622" stroke-width="1.8" stroke-linecap="round"/><path d="M10 38 Q50 28 90 38" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/><path d="M35 22 Q40 14 35 6" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/><path d="M50 20 Q56 12 50 4" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/><path d="M65 22 Q70 14 65 6" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/><circle cx="40" cy="46" r="3" stroke="#2a2622" stroke-width="1.2"/><circle cx="55" cy="50" r="2.5" stroke="#2a2622" stroke-width="1.2"/><circle cx="65" cy="44" r="2" stroke="#2a2622" stroke-width="1.2"/></svg>',
+  plate:'<svg viewBox="0 0 100 80" fill="none"><ellipse cx="50" cy="50" rx="40" ry="18" stroke="#2a2622" stroke-width="1.8"/><ellipse cx="50" cy="48" rx="30" ry="12" stroke="#2a2622" stroke-width="1.2"/><path d="M38 45 L62 45 L50 35 Z" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/><circle cx="55" cy="52" r="3" stroke="#2a2622" stroke-width="1.2"/></svg>',
+  idli:'<svg viewBox="0 0 100 80" fill="none"><ellipse cx="35" cy="55" rx="20" ry="12" stroke="#2a2622" stroke-width="1.8"/><ellipse cx="65" cy="50" rx="20" ry="12" stroke="#2a2622" stroke-width="1.8"/><ellipse cx="35" cy="50" rx="18" ry="6" stroke="#2a2622" stroke-width="1.2"/><ellipse cx="65" cy="45" rx="18" ry="6" stroke="#2a2622" stroke-width="1.2"/><path d="M70 22 Q72 32 80 32 Q88 32 90 22 Z" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  cup:'<svg viewBox="0 0 100 80" fill="none"><path d="M28 25 L28 60 Q28 70 40 70 L62 70 Q72 70 72 60 L72 25 Z" stroke="#2a2622" stroke-width="1.8" stroke-linecap="round"/><path d="M72 32 Q86 32 86 48 Q86 60 72 60" stroke="#2a2622" stroke-width="1.5" stroke-linecap="round"/><path d="M38 14 Q42 6 38 0" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/><path d="M52 14 Q56 6 52 0" stroke="#2a2622" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  roti:'<svg viewBox="0 0 100 80" fill="none"><circle cx="50" cy="42" r="28" stroke="#2a2622" stroke-width="1.8"/><circle cx="42" cy="36" r="3" stroke="#2a2622" stroke-width="1.2"/><circle cx="58" cy="44" r="2" stroke="#2a2622" stroke-width="1.2"/><circle cx="50" cy="52" r="2.5" stroke="#2a2622" stroke-width="1.2"/></svg>'
+};
+function doodle(type){return SVG[type]||SVG.bowl}
+
+// ── RENDER HELPERS ────────────────────────────────────────────────────────────
+function heroBg(bg){
+  if(bg==='bg-tc')return 'var(--tc2)';
+  if(bg==='bg-mu')return 'var(--mu2)';
+  return 'var(--paper3)';
+}
+
+function mealCardHTML(slot, name, swapCount) {
+  var info = M(name);
+  var slotLabel = slot==='B'?'Breakfast':slot==='L'?'Lunch':'Dinner';
+  var refusedText = swapCount===0
+    ? 'he refused this &middot; give me a backup &rarr;'
+    : 'try another &middot; '+swapCount+' tried so far &rarr;';
+  return '<div class="meal-card" onclick="openDetail(\''+slot+'\')">'
+    +'<div class="card-body">'
+    +'<div class="doodle-wrap '+info.bg+'">'+doodle(info.doodle)+'</div>'
+    +'<div class="meal-info">'
+    +'<div class="meal-slot">'+slotLabel+'</div>'
+    +'<div class="meal-name" id="mn-'+slot+'">'+name+'</div>'
+    +'<div class="meal-benefit">'+info.ben+'</div>'
+    +'</div>'
+    +'<div class="meal-prep">&#9201; '+info.prep+'m</div>'
+    +'</div>'
+    +'<button class="refused-btn" onclick="doSwap(event,\''+slot+'\')">'
+    +'<span>'+refusedText+'</span>'
+    +'<span class="ricon" id="ri-'+slot+'">&#8635;</span>'
+    +'</button>'
+    +'</div>';
+}
+
+function snacksHTML(snacks) {
+  var chips = snacks.map(function(s,i){
+    return '<span class="chip mu" onclick="swapSnack('+i+')" style="cursor:pointer">'+s+'<span class="chip-icon">&#8635;</span></span>';
+  }).join('');
+  return '<div class="snack-section">'
+    +'<div class="snack-label">Snacks &middot; tap to swap</div>'
+    +'<div class="chips">'+chips+'</div>'
+    +'</div>';
+}
+
+// ── BUILD MAIN SCREEN ─────────────────────────────────────────────────────────
+var activeNav = 'today';
+
+function renderMain() {
+  // header
+  document.getElementById('hdr-day').textContent = DAYS[selDay]+' · '+DATES[selDay]+' May';
+
+  // day tabs
+  var tabs = '';
+  for(var i=0;i<7;i++){
+    tabs+='<div class="daytab'+(i===selDay?' active':'')+'" onclick="selectDay('+i+')">'
+      +'<div class="daytab-letter">'+DAYS[i][0]+'</div>'
+      +'<div class="daytab-date">'+DATES[i]+'</div>'
+      +'</div>';
+  }
+  document.getElementById('daytabs').innerHTML = tabs;
+
+  // scroll content
+  var sc = swaps[selDay];
+  var day = weekMeals[selDay];
+  var bName = getMealName(selDay,'B');
+  var lName = getMealName(selDay,'L');
+  var dName = getMealName(selDay,'D');
+
+  var html = mealCardHTML('B', bName, sc.B)
+    + mealCardHTML('L', lName, sc.L)
+    + snacksHTML(day.s)
+    + '<div style="height:8px"></div>'
+    + mealCardHTML('D', dName, sc.D)
+    + '<div class="week-btn" onclick="showWeekList()">'
+    +'<span class="sk-tiny">see the whole week →</span>'
+    +'<span class="sk-tiny">Mon – Sun</span>'
+    +'</div>';
+  document.getElementById('main-scroll').innerHTML = html;
+
+  // nav highlight
+  ['week','today','me'].forEach(function(id){
+    document.getElementById('nav-'+id).classList.remove('active');
+  });
+  var navEl = document.getElementById('nav-'+activeNav);
+  if(navEl) navEl.classList.add('active');
+}
+
+// ── DAY SELECTION ─────────────────────────────────────────────────────────────
+function selectDay(i) {
+  selDay = i;
+  activeNav = (i===TODAY) ? 'today' : 'week';
+  renderMain();
+}
+
+function goToday() {
+  selDay = TODAY;
+  activeNav = 'today';
+  closeScreen('me');
+  closeScreen('weeklist');
+  renderMain();
+}
+
+function showMe() {
+  activeNav = 'me';
+  // populate live stats
+  var totalSwaps = swaps.reduce(function(acc,d){return acc+d.B+d.L+d.D},0);
+  var mealsPlanned = 7 * 4;
+  document.getElementById('prof-stats').innerHTML =
+    '<div class="stat-card"><div class="stat-val">'+mealsPlanned+'</div><div class="stat-lbl">meals this week</div></div>'
+   +'<div class="stat-card"><div class="stat-val">'+totalSwaps+'</div><div class="stat-lbl">backups tried</div></div>';
+  showScreen('me');
+}
+
+// ── SWAP ──────────────────────────────────────────────────────────────────────
+function doSwap(e, slot) {
+  e.stopPropagation();
+  swaps[selDay][slot]++;
+  // spin icon
+  var icon = document.getElementById('ri-'+slot);
+  if(icon){icon.classList.remove('spin');void icon.offsetWidth;icon.classList.add('spin')}
+  showToast('↻ here\'s another');
+  setTimeout(function(){renderMain();},50);
+  // if detail is open for same slot, refresh it
+  if(document.getElementById('screen-detail').classList.contains('active') && detSlot===slot){
+    renderDetail();
+  }
+}
+
+function swapSnack(i) {
+  var curr = weekMeals[selDay].s;
+  var pick;
+  var pool = POOLS.S;
+  do{pick=pool[Math.floor(Math.random()*pool.length)]}while(pick===curr[i]);
+  weekMeals[selDay].s[i] = pick;
+  renderMain();
+}
+
+// ── DETAIL SCREEN ─────────────────────────────────────────────────────────────
+function openDetail(slot) {
+  detSlot = slot;
+  nutrOpen = false;
+  renderDetail();
+  showScreen('detail');
+}
+
+function renderDetail() {
+  var name = getMealName(selDay, detSlot);
+  var info = M(name);
+  var sc = swaps[selDay][detSlot];
+  var slotLabel = detSlot==='B'?'breakfast':detSlot==='L'?'lunch':'dinner';
+
+  document.getElementById('det-ctx').textContent = DAYS[selDay]+' · '+DATES[selDay]+' May · '+slotLabel;
+
+  var hero = document.getElementById('det-hero');
+  hero.style.background = heroBg(info.bg);
+  hero.innerHTML = doodle(info.doodle);
+
+  document.getElementById('det-name').textContent = name;
+  document.getElementById('det-chips').innerHTML =
+    '<span class="chip mu">&#9201; '+info.prep+' min</span>'
+    +'<span class="chip">one-pot</span>';
+  document.getElementById('det-benefit').innerHTML = info.ben;
+
+  document.getElementById('det-cta-sub').textContent =
+    sc===0 ? "He didn't go for it?" : 'tried '+sc+' · still no?';
+  document.getElementById('det-swap-btn').textContent =
+    sc===0 ? 'Give me a backup →' : 'Show another →';
+  document.getElementById('det-cta-foot').textContent =
+    sc===0 ? "we'll find one he'll love" : 'keep tapping · plenty more';
+
+  // nutrition panel
+  document.getElementById('nutr-toggle').textContent = nutrOpen ? '−' : '+';
+  document.getElementById('nutr-grid-panel').style.display = nutrOpen ? 'grid' : 'none';
+  if(nutrOpen) {
+    document.getElementById('nutr-grid-panel').innerHTML =
+      [['~'+info.cal,'cal'],[info.pro,'protein'],[info.fib,'fiber'],[info.sug,'sugar']]
+      .map(function(p){return '<div class="nutr-cell"><div class="nutr-val">'+p[0]+'</div><div class="nutr-lbl">'+p[1]+'</div></div>'})
+      .join('');
+  }
+}
+
+function detailSwap() {
+  swaps[selDay][detSlot]++;
+  renderDetail();
+  renderMain();
+  showToast('↻ here\'s another');
+}
+
+function toggleNutr() {
+  nutrOpen = !nutrOpen;
+  renderDetail();
+}
+
+function closeDetail() {
+  closeScreen('detail');
+}
+
+// ── WEEK LIST ─────────────────────────────────────────────────────────────────
+function showWeekList() {
+  activeNav = 'week';
+  closeScreen('me');
+  ['week','today','me'].forEach(function(id){
+    document.getElementById('nav-'+id).classList.remove('active');
+  });
+  document.getElementById('nav-week').classList.add('active');
+
+  var html = '';
+  for(var i=0;i<7;i++){
+    var day = weekMeals[i];
+    var bName = getMealName(i,'B');
+    var lName = getMealName(i,'L');
+    var dName = getMealName(i,'D');
+    var chips = day.s.map(function(s){return '<span class="wl-chip">'+s+'</span>'}).join('');
+    var todayBadge = i===TODAY ? '<span class="wl-today-badge">TODAY</span>' : '';
+    html += '<div class="wl-item'+(i===TODAY?' today':'')+'" onclick="selectDayFromList('+i+')" style="transform:rotate('+(i%2?'.15':'-.15')+'deg)">'
+      +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">'
+      +'<div><span class="wl-day">'+DAYS[i]+'</span>'+todayBadge+'</div>'
+      +'<span class="sk-tiny">'+DATES[i]+' May</span>'
+      +'</div>'
+      +'<div class="wl-meals"><span class="wl-slot">B</span> '+bName+' &nbsp;&middot;&nbsp; <span class="wl-slot">L</span> '+lName+' &nbsp;&middot;&nbsp; <span class="wl-slot">D</span> '+dName+'</div>'
+      +'<div class="wl-snacks">'+chips+'</div>'
+      +'</div>';
+  }
+  document.getElementById('wl-scroll').innerHTML = html;
+  showScreen('weeklist');
+}
+
+function selectDayFromList(i) {
+  selDay = i;
+  activeNav = (i===TODAY) ? 'today' : 'week';
+  closeScreen('weeklist');
+  renderMain();
+}
+
+function closeWeekList() {
+  closeScreen('weeklist');
+  renderMain();
+}
+
+// ── REGEN ─────────────────────────────────────────────────────────────────────
+function showRegen(){document.getElementById('regen-overlay').classList.add('open')}
+function hideRegen(){document.getElementById('regen-overlay').classList.remove('open')}
+
+function doRegen() {
+  var next = (tmplIdx + 1 + Math.floor(Math.random()*(TEMPLATES.length-1))) % TEMPLATES.length;
+  tmplIdx = next;
+  weekMeals = TEMPLATES[next].map(function(d){return{b:d.b,l:d.l,s:d.s.slice(),d:d.d}});
+  swaps = DAYS.map(function(){return{B:0,L:0,D:0}});
+  hideRegen();
+  renderMain();
+  showToast('✓ fresh week planned!');
+}
+
+// ── SCREEN NAV ────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.getElementById('screen-'+id).classList.add('active');
+}
+function closeScreen(id) {
+  document.getElementById('screen-'+id).classList.remove('active');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  if(toastTimer) clearTimeout(toastTimer);
+  var old = document.querySelector('.toast');
+  if(old) old.remove();
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.querySelector('.content').appendChild(t);
+  toastTimer = setTimeout(function(){if(t.parentNode)t.remove()}, 2200);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderMain();
+</script>
+</body>
+</html>
